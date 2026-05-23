@@ -18,21 +18,72 @@ import {
   FiSearch,
   FiCheckCircle,
   FiAlertCircle,
-  FiArrowRight
+  FiArrowRight,
+  FiX,
+  FiCheck,
+  FiTrash2,
+  FiSettings
 } from "react-icons/fi";
 import { 
   MdVolunteerActivism, 
   MdReceipt, 
   MdInventory,
   MdWarning,
-  MdCheckCircle 
+  MdCheckCircle,
+  MdDoneAll
 } from "react-icons/md";
 import "./Dashboard.css";
 
 function Dashboard() {
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [activeApp, setActiveApp] = useState('overview'); // 'overview', 'volunteer', 'billing', 'inventory'
-  const [notifications, setNotifications] = useState(8);
+  const [activeApp, setActiveApp] = useState('overview');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);   // ✅ added for settings modal
+  
+  // ✅ Logout function
+  const handleLogout = () => {
+    if (window.confirm("Are you sure you want to logout?")) {
+      localStorage.removeItem('user');
+      localStorage.removeItem('token');
+      sessionStorage.clear();
+      window.location.href = '/login';
+    }
+  };
+  
+  // Notifications data (sample)
+  const [notifications, setNotifications] = useState([
+    { id: 1, title: 'New Volunteer', message: 'Ali Raza registered as a volunteer', time: '2 minutes ago', read: false, link: 'volunteer' },
+    { id: 2, title: 'Payment Received', message: 'Sara Khan paid ₨ 5,000', time: '15 minutes ago', read: false, link: 'billing' },
+    { id: 3, title: 'Low Stock Alert', message: 'Laptops only 2 left in stock', time: '25 minutes ago', read: false, link: 'inventory' },
+    { id: 4, title: 'Volunteer Training', message: 'Fatima Zaidi completed training', time: '1 hour ago', read: true, link: 'volunteer' },
+  ]);
+  
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  // Mark single notification as read
+  const markAsRead = (id) => {
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+  };
+
+  // Mark all as read
+  const markAllAsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  };
+
+  // Clear all notifications
+  const clearAllNotifications = () => {
+    setNotifications([]);
+  };
+
+  // Handle notification click – mark read and optionally switch app (optional)
+  const handleNotificationClick = (notification) => {
+    markAsRead(notification.id);
+    if (notification.link) {
+      setActiveApp(notification.link);
+      setShowNotifications(false);
+    }
+  };
+
   const [stats, setStats] = useState({
     volunteer: {
       total: 345,
@@ -63,7 +114,6 @@ function Dashboard() {
       setCurrentTime(new Date());
     }, 1000);
 
-    // Simulate real-time data updates
     const interval = setInterval(() => {
       setStats(prev => ({
         volunteer: {
@@ -167,7 +217,6 @@ function Dashboard() {
     { id: 4, type: 'info', message: '55 products out of stock', app: 'inventory' },
   ];
 
-  // Render different apps based on activeApp state
   const renderApp = () => {
     switch(activeApp) {
       case 'volunteer':
@@ -188,12 +237,85 @@ function Dashboard() {
                 </p>
               </div>
               <div className="header-right">
-                <div className="notification-bell">
+                {/* Notification Bell with Dropdown */}
+                <div className="notification-bell" onClick={() => setShowNotifications(!showNotifications)}>
                   <FiBell size={22} />
-                  {notifications > 0 && (
-                    <span className="notification-badge">{notifications}</span>
+                  {unreadCount > 0 && (
+                    <span className="notification-badge">{unreadCount}</span>
                   )}
                 </div>
+                
+                {/* Notifications Dropdown */}
+                {showNotifications && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '60px',
+                    right: '20px',
+                    width: '320px',
+                    background: 'white',
+                    borderRadius: '12px',
+                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                    zIndex: 1000,
+                    overflow: 'hidden'
+                  }}>
+                    <div style={{
+                      padding: '12px 16px',
+                      borderBottom: '1px solid #e2e8f0',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontWeight: 'bold'
+                    }}>
+                      <span>Notifications</span>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button onClick={markAllAsRead} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#66B032' }} title="Mark all read">
+                          <MdDoneAll size={18} />
+                        </button>
+                        <button onClick={clearAllNotifications} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }} title="Clear all">
+                          <FiTrash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                    <div style={{ maxHeight: '350px', overflowY: 'auto' }}>
+                      {notifications.length === 0 ? (
+                        <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                          No notifications
+                        </div>
+                      ) : (
+                        notifications.map(notif => (
+                          <div
+                            key={notif.id}
+                            onClick={() => handleNotificationClick(notif)}
+                            style={{
+                              padding: '12px 16px',
+                              borderBottom: '1px solid #e2e8f0',
+                              cursor: 'pointer',
+                              background: notif.read ? 'white' : '#f0fdf4',
+                              transition: 'background 0.2s'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.background = '#f1f5f9'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = notif.read ? 'white' : '#f0fdf4'}
+                          >
+                            <div style={{ fontWeight: '600', marginBottom: '4px' }}>{notif.title}</div>
+                            <div style={{ fontSize: '13px', color: '#475569', marginBottom: '4px' }}>{notif.message}</div>
+                            <div style={{ fontSize: '11px', color: '#94a3b8' }}>{notif.time}</div>
+                            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                              {!notif.read && (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); markAsRead(notif.id); }}
+                                  style={{ background: '#e2e8f0', border: 'none', borderRadius: '20px', padding: '2px 8px', fontSize: '11px', cursor: 'pointer' }}
+                                >
+                                  <FiCheck size={12} style={{ marginRight: '2px' }} /> Mark read
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <div className="profile-menu">
                   <div className="profile-avatar">A</div>
                   <div className="profile-info">
@@ -214,7 +336,7 @@ function Dashboard() {
                     {alert.type === 'danger' && <FiAlertCircle />}
                     {alert.type === 'info' && <FiCheckCircle />}
                     <span>{alert.message}</span>
-                    <button className="alert-action">View</button>
+                    <button className="alert-action" onClick={() => setActiveApp(alert.app)}>View</button>
                   </div>
                 ))}
               </div>
@@ -413,13 +535,13 @@ function Dashboard() {
                 <div className="quick-actions">
                   <h4>Quick Actions</h4>
                   <div className="action-buttons">
-                    <button className="quick-action-btn">
+                    <button className="quick-action-btn" onClick={() => setActiveApp('volunteer')}>
                       <FiUserPlus /> New Volunteer
                     </button>
-                    <button className="quick-action-btn">
+                    <button className="quick-action-btn" onClick={() => setActiveApp('billing')}>
                       <FiCreditCard /> Create Invoice
                     </button>
-                    <button className="quick-action-btn">
+                    <button className="quick-action-btn" onClick={() => setActiveApp('inventory')}>
                       <FiSearch /> Check Stock
                     </button>
                   </div>
@@ -433,8 +555,46 @@ function Dashboard() {
 
   return (
     <div className="dashboard-container">
-      <Sidebar activeApp={activeApp} setActiveApp={setActiveApp} />
+      {/* ✅ Sidebar now receives settings and logout props */}
+      <Sidebar 
+        activeApp={activeApp} 
+        setActiveApp={setActiveApp}
+        onSettingsClick={() => setShowSettings(true)}
+        onLogout={handleLogout}
+      />
       {renderApp()}
+      
+      {/* ✅ Settings Modal (added only if showSettings is true) */}
+      {showSettings && (
+        <div className="modal-overlay" onClick={() => setShowSettings(false)}>
+          <div className="modal-content settings-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2><FiSettings /> Settings</h2>
+              <button className="close-btn" onClick={() => setShowSettings(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div className="settings-section">
+                <h3>Profile</h3>
+                <div className="form-group"><label>Name</label><input type="text" defaultValue="Admin User" /></div>
+                <div className="form-group"><label>Email</label><input type="email" defaultValue="admin@saylani.com" /></div>
+              </div>
+              <div className="settings-section">
+                <h3>Preferences</h3>
+                <div className="preference-item">
+                  <span>Dark Mode</span>
+                  <label className="switch">
+                    <input type="checkbox" />
+                    <span className="slider round"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="save-btn" onClick={() => setShowSettings(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

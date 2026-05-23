@@ -15,7 +15,8 @@ import {
   FiCalendar,
   FiStar,
   FiAward,
-  FiUsers
+  FiUsers,
+  FiArrowLeft
 } from "react-icons/fi";
 import { MdVolunteerActivism } from "react-icons/md";
 import "./VolunteerApp.css";
@@ -23,10 +24,15 @@ import "./VolunteerApp.css";
 function VolunteerApp({ onBack }) {
   const [activeTab, setActiveTab] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [selectedVolunteer, setSelectedVolunteer] = useState(null);
+  const [formData, setFormData] = useState({
+    name: '', email: '', phone: '', address: '', skills: ''
+  });
 
-  const volunteers = [
+  // State for volunteers (dynamic, not static)
+  const [volunteers, setVolunteers] = useState([
     {
       id: 1,
       name: 'Ali Raza',
@@ -97,17 +103,101 @@ function VolunteerApp({ onBack }) {
       rating: 4.6,
       avatar: 'BA'
     },
-  ];
+  ]);
 
+  // Generate new ID
+  const getNextId = () => Math.max(...volunteers.map(v => v.id), 0) + 1;
+
+  // Add volunteer
+  const handleAddVolunteer = (e) => {
+    e.preventDefault(); // Prevent page reload
+    if (!formData.name || !formData.email || !formData.phone) {
+      alert('Please fill required fields');
+      return;
+    }
+    const newVolunteer = {
+      id: getNextId(),
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone,
+      address: formData.address || 'Not provided',
+      status: 'pending',
+      registrationDate: new Date().toISOString().split('T')[0],
+      skills: formData.skills ? formData.skills.split(',').map(s => s.trim()) : [],
+      hoursContributed: 0,
+      eventsAttended: 0,
+      rating: 0,
+      avatar: formData.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2)
+    };
+    setVolunteers([...volunteers, newVolunteer]);
+    setShowAddModal(false);
+    setFormData({ name: '', email: '', phone: '', address: '', skills: '' });
+    alert('Volunteer added successfully!');
+  };
+
+  // Edit volunteer
+  const handleEditVolunteer = (volunteer) => {
+    setSelectedVolunteer(volunteer);
+    setFormData({
+      name: volunteer.name,
+      email: volunteer.email,
+      phone: volunteer.phone,
+      address: volunteer.address,
+      skills: volunteer.skills.join(', ')
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdateVolunteer = (e) => {
+    e.preventDefault();
+    if (!formData.name || !formData.email || !formData.phone) {
+      alert('Please fill required fields');
+      return;
+    }
+    const updated = volunteers.map(v => 
+      v.id === selectedVolunteer.id ? {
+        ...v,
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        address: formData.address || 'Not provided',
+        skills: formData.skills ? formData.skills.split(',').map(s => s.trim()) : [],
+        avatar: formData.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2)
+      } : v
+    );
+    setVolunteers(updated);
+    setShowEditModal(false);
+    setSelectedVolunteer(null);
+    setFormData({ name: '', email: '', phone: '', address: '', skills: '' });
+    alert('Volunteer updated!');
+  };
+
+  // Delete volunteer
+  const handleDeleteVolunteer = (id) => {
+    if (window.confirm('Are you sure you want to delete this volunteer?')) {
+      setVolunteers(volunteers.filter(v => v.id !== id));
+      alert('Deleted');
+    }
+  };
+
+  // Approve/Reject status change
+  const handleStatusChange = (id, newStatus) => {
+    setVolunteers(volunteers.map(v => 
+      v.id === id ? { ...v, status: newStatus } : v
+    ));
+    alert(`Volunteer ${newStatus === 'active' ? 'approved' : 'rejected'}!`);
+  };
+
+  // Filtering
   const filteredVolunteers = volunteers.filter(vol => {
     const matchesSearch = vol.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vol.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vol.skills.some(skill => skill.toLowerCase().includes(searchTerm.toLowerCase()));
-    
     if (activeTab === 'all') return matchesSearch;
     return matchesSearch && vol.status === activeTab;
   });
 
+  // Stats
   const stats = {
     total: volunteers.length,
     active: volunteers.filter(v => v.status === 'active').length,
@@ -120,7 +210,7 @@ function VolunteerApp({ onBack }) {
     <div className="app-container volunteer-app">
       <div className="app-header">
         <button className="back-button" onClick={onBack}>
-          ← Back to Dashboard
+          <FiArrowLeft /> Back to Dashboard
         </button>
         <h1 className="app-title">
           <MdVolunteerActivism /> Volunteer Registration Management
@@ -130,40 +220,20 @@ function VolunteerApp({ onBack }) {
       {/* Stats Cards */}
       <div className="volunteer-stats">
         <div className="stat-card">
-          <div className="stat-icon total">
-            <FiUsers />
-          </div>
-          <div className="stat-content">
-            <h3>Total Volunteers</h3>
-            <p className="stat-number">{stats.total}</p>
-          </div>
+          <div className="stat-icon total"><FiUsers /></div>
+          <div className="stat-content"><h3>Total Volunteers</h3><p className="stat-number">{stats.total}</p></div>
         </div>
         <div className="stat-card">
-          <div className="stat-icon active">
-            <FiCheckCircle />
-          </div>
-          <div className="stat-content">
-            <h3>Active</h3>
-            <p className="stat-number">{stats.active}</p>
-          </div>
+          <div className="stat-icon active"><FiCheckCircle /></div>
+          <div className="stat-content"><h3>Active</h3><p className="stat-number">{stats.active}</p></div>
         </div>
         <div className="stat-card">
-          <div className="stat-icon pending">
-            <FiClock />
-          </div>
-          <div className="stat-content">
-            <h3>Pending Approval</h3>
-            <p className="stat-number">{stats.pending}</p>
-          </div>
+          <div className="stat-icon pending"><FiClock /></div>
+          <div className="stat-content"><h3>Pending</h3><p className="stat-number">{stats.pending}</p></div>
         </div>
         <div className="stat-card">
-          <div className="stat-icon hours">
-            <FiStar />
-          </div>
-          <div className="stat-content">
-            <h3>Total Hours</h3>
-            <p className="stat-number">{stats.totalHours}</p>
-          </div>
+          <div className="stat-icon hours"><FiStar /></div>
+          <div className="stat-content"><h3>Total Hours</h3><p className="stat-number">{stats.totalHours}</p></div>
         </div>
       </div>
 
@@ -171,160 +241,97 @@ function VolunteerApp({ onBack }) {
       <div className="actions-bar">
         <div className="search-box">
           <FiSearch />
-          <input
-            type="text"
-            placeholder="Search volunteers..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+          <input type="text" placeholder="Search volunteers..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
         </div>
         <div className="action-buttons">
-          <button className="filter-btn">
-            <FiFilter /> Filter
-          </button>
-          <button className="export-btn">
-            <FiDownload /> Export
-          </button>
-          <button 
-            className="add-btn"
-            onClick={() => setShowAddForm(true)}
-          >
-            <FiUserPlus /> Add Volunteer
-          </button>
+          <button className="filter-btn"><FiFilter /> Filter</button>
+          <button className="export-btn"><FiDownload /> Export</button>
+          <button className="add-btn" onClick={() => setShowAddModal(true)}><FiUserPlus /> Add Volunteer</button>
         </div>
       </div>
 
       {/* Tabs */}
       <div className="tabs">
-        <button 
-          className={`tab ${activeTab === 'all' ? 'active' : ''}`}
-          onClick={() => setActiveTab('all')}
-        >
-          All Volunteers
-        </button>
-        <button 
-          className={`tab ${activeTab === 'active' ? 'active' : ''}`}
-          onClick={() => setActiveTab('active')}
-        >
-          Active
-        </button>
-        <button 
-          className={`tab ${activeTab === 'pending' ? 'active' : ''}`}
-          onClick={() => setActiveTab('pending')}
-        >
-          Pending
-        </button>
-        <button 
-          className={`tab ${activeTab === 'inactive' ? 'active' : ''}`}
-          onClick={() => setActiveTab('inactive')}
-        >
-          Inactive
-        </button>
+        {['all','active','pending','inactive'].map(tab => (
+          <button key={tab} className={`tab ${activeTab === tab ? 'active' : ''}`} onClick={() => setActiveTab(tab)}>
+            {tab === 'all' ? 'All Volunteers' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+          </button>
+        ))}
       </div>
 
       {/* Volunteers Grid */}
       <div className="volunteers-grid">
-        {filteredVolunteers.map(volunteer => (
-          <div key={volunteer.id} className="volunteer-card">
+        {filteredVolunteers.map(vol => (
+          <div key={vol.id} className="volunteer-card">
             <div className="card-header">
-              <div className="volunteer-avatar">
-                {volunteer.avatar}
-              </div>
-              <div className="volunteer-info">
-                <h3>{volunteer.name}</h3>
-                <span className={`status-badge ${volunteer.status}`}>
-                  {volunteer.status}
-                </span>
-              </div>
+              <div className="volunteer-avatar">{vol.avatar}</div>
+              <div className="volunteer-info"><h3>{vol.name}</h3><span className={`status-badge ${vol.status}`}>{vol.status}</span></div>
               <div className="card-actions">
-                <button className="icon-btn edit">
-                  <FiEdit2 />
-                </button>
-                <button className="icon-btn delete">
-                  <FiTrash2 />
-                </button>
+                <button className="icon-btn edit" onClick={() => handleEditVolunteer(vol)}><FiEdit2 /></button>
+                <button className="icon-btn delete" onClick={() => handleDeleteVolunteer(vol.id)}><FiTrash2 /></button>
               </div>
             </div>
-            
             <div className="card-body">
               <div className="contact-info">
-                <p><FiMail /> {volunteer.email}</p>
-                <p><FiPhone /> {volunteer.phone}</p>
-                <p><FiMapPin /> {volunteer.address}</p>
-                <p><FiCalendar /> Registered: {new Date(volunteer.registrationDate).toLocaleDateString()}</p>
+                <p><FiMail /> {vol.email}</p>
+                <p><FiPhone /> {vol.phone}</p>
+                <p><FiMapPin /> {vol.address}</p>
+                <p><FiCalendar /> Registered: {new Date(vol.registrationDate).toLocaleDateString()}</p>
               </div>
-              
-              <div className="skills">
-                {volunteer.skills.map((skill, index) => (
-                  <span key={index} className="skill-tag">{skill}</span>
-                ))}
-              </div>
-              
+              <div className="skills">{vol.skills.map((skill, idx) => <span key={idx} className="skill-tag">{skill}</span>)}</div>
               <div className="stats-row">
-                <div className="stat">
-                  <FiClock />
-                  <span>{volunteer.hoursContributed} hours</span>
-                </div>
-                <div className="stat">
-                  <FiAward />
-                  <span>{volunteer.eventsAttended} events</span>
-                </div>
-                <div className="stat">
-                  <FiStar />
-                  <span>{volunteer.rating} rating</span>
-                </div>
+                <div className="stat"><FiClock /> {vol.hoursContributed} hours</div>
+                <div className="stat"><FiAward /> {vol.eventsAttended} events</div>
+                <div className="stat"><FiStar /> {vol.rating} rating</div>
               </div>
             </div>
-            
             <div className="card-footer">
-              <button className="action-btn approve">
-                <FiCheckCircle /> Approve
-              </button>
-              <button className="action-btn reject">
-                <FiXCircle /> Reject
-              </button>
-              <button className="action-btn message">
-                <FiMail /> Message
-              </button>
+              {vol.status !== 'active' && (
+                <button className="action-btn approve" onClick={() => handleStatusChange(vol.id, 'active')}><FiCheckCircle /> Approve</button>
+              )}
+              {vol.status !== 'inactive' && (
+                <button className="action-btn reject" onClick={() => handleStatusChange(vol.id, 'inactive')}><FiXCircle /> Reject</button>
+              )}
+              <button className="action-btn message"><FiMail /> Message</button>
             </div>
           </div>
         ))}
+        {filteredVolunteers.length === 0 && <div className="no-data">No volunteers found</div>}
       </div>
 
-      {/* Add Volunteer Modal */}
-      {showAddForm && (
-        <div className="modal">
-          <div className="modal-content">
-            <h2>Add New Volunteer</h2>
-            <form>
-              <div className="form-group">
-                <label>Full Name</label>
-                <input type="text" placeholder="Enter full name" />
+      {/* Add Modal */}
+      {showAddModal && (
+        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header"><h2><FiUserPlus /> Add Volunteer</h2><button className="close-btn" onClick={() => setShowAddModal(false)}>×</button></div>
+            <form onSubmit={handleAddVolunteer}>
+              <div className="modal-body">
+                <div className="form-group"><label>Full Name *</label><input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required /></div>
+                <div className="form-group"><label>Email *</label><input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required /></div>
+                <div className="form-group"><label>Phone *</label><input type="text" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} required /></div>
+                <div className="form-group"><label>Address</label><input type="text" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} /></div>
+                <div className="form-group"><label>Skills (comma separated)</label><input type="text" value={formData.skills} onChange={e => setFormData({...formData, skills: e.target.value})} placeholder="e.g., Teaching, Management" /></div>
               </div>
-              <div className="form-group">
-                <label>Email</label>
-                <input type="email" placeholder="Enter email" />
+              <div className="modal-footer"><button type="button" className="btn-cancel" onClick={() => setShowAddModal(false)}>Cancel</button><button type="submit" className="btn-submit">Add Volunteer</button></div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {showEditModal && selectedVolunteer && (
+        <div className="modal-overlay" onClick={() => setShowEditModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header"><h2><FiEdit2 /> Edit Volunteer</h2><button className="close-btn" onClick={() => setShowEditModal(false)}>×</button></div>
+            <form onSubmit={handleUpdateVolunteer}>
+              <div className="modal-body">
+                <div className="form-group"><label>Full Name *</label><input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required /></div>
+                <div className="form-group"><label>Email *</label><input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required /></div>
+                <div className="form-group"><label>Phone *</label><input type="text" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} required /></div>
+                <div className="form-group"><label>Address</label><input type="text" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} /></div>
+                <div className="form-group"><label>Skills (comma separated)</label><input type="text" value={formData.skills} onChange={e => setFormData({...formData, skills: e.target.value})} /></div>
               </div>
-              <div className="form-group">
-                <label>Phone</label>
-                <input type="tel" placeholder="Enter phone number" />
-              </div>
-              <div className="form-group">
-                <label>Address</label>
-                <input type="text" placeholder="Enter address" />
-              </div>
-              <div className="form-group">
-                <label>Skills (comma separated)</label>
-                <input type="text" placeholder="e.g., Teaching, Management" />
-              </div>
-              <div className="modal-actions">
-                <button type="button" className="cancel-btn" onClick={() => setShowAddForm(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="submit-btn">
-                  Add Volunteer
-                </button>
-              </div>
+              <div className="modal-footer"><button type="button" className="btn-cancel" onClick={() => setShowEditModal(false)}>Cancel</button><button type="submit" className="btn-submit">Update Volunteer</button></div>
             </form>
           </div>
         </div>

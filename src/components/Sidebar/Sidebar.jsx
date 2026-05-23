@@ -16,7 +16,7 @@ import {
 } from "react-icons/md";
 import "./Sidebar.css";
 
-function Sidebar({ activeApp, setActiveApp }) {
+function Sidebar({ activeApp, setActiveApp, onSettingsClick, onLogout }) {   // ✅ Added props
   const [collapsed, setCollapsed] = useState(false);
 
   const menuItems = [
@@ -70,11 +70,19 @@ function Sidebar({ activeApp, setActiveApp }) {
       </nav>
 
       <div className="sidebar-footer">
-        <button className="nav-item settings">
+        {/* ✅ Settings button - functional */}
+        <button 
+          className="nav-item settings" 
+          onClick={onSettingsClick}
+        >
           <FiSettings />
           {!collapsed && <span>Settings</span>}
         </button>
-        <button className="nav-item logout">
+        {/* ✅ Logout button - functional */}
+        <button 
+          className="nav-item logout" 
+          onClick={onLogout}
+        >
           <FiLogOut />
           {!collapsed && <span>Logout</span>}
         </button>
